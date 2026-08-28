@@ -18,6 +18,7 @@ REQUIRED_COLUMNS = ["contract_type", "tenure_months", "usage_hours", "churned"]
 
 CHART_HEIGHT = 220
 INTERVAL_COLOUR = "#898781"
+MIN_SEGMENT_CUSTOMERS = 25
 
 
 def inline(frame):
@@ -126,6 +127,14 @@ c4.metric("Annual revenue lost", f"€{annual_loss:,.0f}")
 st.divider()
 
 
+bands = ["0-6m", "7-12m", "13-24m", "25-48m", "49m+"]
+df["tenure_band"] = pd.cut(
+    df["tenure_months"],
+    bins=[0, 6, 12, 24, 48, np.inf],
+    labels=bands,
+    include_lowest=True,
+)
+
 left, right = st.columns(2)
 
 with left:
@@ -158,13 +167,6 @@ with left:
 
 with right:
     st.subheader("Churn rate by tenure")
-    bands = ["0-6m", "7-12m", "13-24m", "25-48m", "49m+"]
-    df["tenure_band"] = pd.cut(
-        df["tenure_months"],
-        bins=[0, 6, 12, 24, 48, np.inf],
-        labels=bands,
-        include_lowest=True,
-    )
     by_tenure = (
         df.groupby("tenure_band", observed=True)
         .agg(customers=("churned", "size"), churn_rate=("churned", "mean"))
@@ -209,7 +211,7 @@ segments = (
     .reset_index()
 )
 
-segments = segments[segments["customers"] >= 25].copy()
+segments = segments[segments["customers"] >= MIN_SEGMENT_CUSTOMERS].copy()
 segments["churn_lo"], segments["churn_hi"] = confidence_interval(
     segments["churn_rate"], segments["customers"]
 )
@@ -219,8 +221,9 @@ segments["revenue_lo"] = segments["customers"] * segments["churn_lo"] * arpu * 1
 segments = segments.sort_values("revenue_lo", ascending=False)
 
 st.caption(
-    "Ranked by the bottom of the 95% interval, so a segment cannot reach the top "
-    "on a small sample alone."
+    f"Only segments with at least {MIN_SEGMENT_CUSTOMERS} customers are included. "
+    "Eligible segments are ranked by the lower bound of the 95% interval, so a "
+    "segment cannot reach the top on a small sample alone."
 )
 
 top_segments = segments.head(5)

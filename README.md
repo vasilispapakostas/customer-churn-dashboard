@@ -24,6 +24,7 @@ assumptions to see how robust the answer is.
 - Breaks churn down by contract type and tenure band
 - Cross-segments contract type, tenure and usage level to find the worst-performing
   groups, ranked by revenue at risk rather than churn rate alone
+- Excludes cross-segments with fewer than 25 customers before ranking them
 - Models a targeted retention campaign against a chosen segment and reports the
   net benefit after campaign cost
 - Flags when the campaign does not pay for itself
@@ -47,6 +48,11 @@ than by the point estimate, so a segment cannot reach the top of the table on a
 small sample alone. That ranking rule is the part that matters: it keeps the
 recommendation away from segments that look alarming only because they are
 small.
+
+The cross-segment table and recommendation use a minimum segment size of 25
+customers. This fixed floor removes very small groups before ranking. It is not
+a guarantee of statistical reliability, so eligible segments still show 95%
+confidence intervals and are ranked using the conservative lower bound.
 
 ## Example finding
 
